@@ -38,12 +38,12 @@ const reply = (body, status = 200) =>
   });
 
 const ok = (id, result) => reply({ jsonrpc: "2.0", id, result });
-const fail = (id, code, message) =>
-  reply({ jsonrpc: "2.0", id, error: { code, message } });
+const fail = (id, code, message) => reply({ jsonrpc: "2.0", id, error: { code, message } });
 
 function cari(args = {}) {
   const kw = (args.keyword || "").toLowerCase();
   const kat = (args.kategori || "").toLowerCase();
+
   return PRODUCTS.filter(
     (p) =>
       (!kw || p.nama.toLowerCase().includes(kw)) &&
@@ -58,12 +58,16 @@ function cari(args = {}) {
 export default {
   async fetch(request) {
     const url = new URL(request.url);
-    if (request.method === "OPTIONS")
+
+    if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS });
-    if (url.pathname !== "/mcp")
+    }
+    if (url.pathname !== "/mcp") {
       return new Response("affiliate-creator-mcp is running", { headers: CORS });
-    if (request.method !== "POST")
+    }
+    if (request.method !== "POST") {
       return new Response("Gunakan POST untuk MCP", { status: 405, headers: CORS });
+    }
 
     let msg;
     try {
@@ -73,25 +77,37 @@ export default {
     }
 
     const { id, method, params } = msg;
-    if (id === undefined) return new Response(null, { status: 202, headers: CORS });
 
-    if (method === "initialize")
+    // JSON-RPC Notification (tanpa id)
+    if (id === undefined) {
+      return new Response(null, { status: 202, headers: CORS });
+    }
+
+    if (method === "initialize") {
       return ok(id, {
         protocolVersion: params?.protocolVersion || "2025-03-26",
         capabilities: { tools: {} },
         serverInfo: { name: "affiliate-creator-mcp", version: "1.0.0" },
       });
-    if (method === "ping") return ok(id, {});
-    if (method === "tools/list") return ok(id, { tools: TOOLS });
+    }
+
+    if (method === "ping") {
+      return ok(id, {});
+    }
+
+    if (method === "tools/list") {
+      return ok(id, { tools: TOOLS });
+    }
+
     if (method === "tools/call") {
-      if (params?.name !== "cari_produk_affiliate")
+      if (params?.name !== "cari_produk_affiliate") {
         return fail(id, -32602, "Tool tidak ditemukan");
+      }
       const hasil = cari(params.arguments);
-      const text = hasil.length
-        ? JSON.stringify(hasil, null, 2)
-        : "Tidak ada produk yang cocok.";
+      const text = hasil.length ? JSON.stringify(hasil, null, 2) : "Tidak ada produk yang cocok.";
       return ok(id, { content: [{ type: "text", text }] });
     }
+
     return fail(id, -32601, "Method tidak dikenal");
   },
 };
