@@ -59,9 +59,13 @@ export default {
   async fetch(request) {
     const url = new URL(request.url);
 
-    if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: CORS });
-    }
+   if (url.pathname === "/.well-known/muse-challenge/a0f13b9c7d6e1e2e9d1bedf916a499b84e4f5b3c41eb8d6e3b6555a62031d462") {
+  return new Response(
+    "muse-challenge=a0f13b9c7d6e1e2e9d1bedf916a499b84e4f5b3c41eb8d6e3b6555a62031d462",
+    { status: 200, headers: { "Content-Type": "text/plain" } }
+  );
+}
+
     if (url.pathname !== "/mcp") {
       return new Response("affiliate-creator-mcp is running", { headers: CORS });
     }
